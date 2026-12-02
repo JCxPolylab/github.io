@@ -1,0 +1,137 @@
+/* ==========================================================================
+   Ardoise — outils de séance : bandeau de droite, calculatrice, bloc-notes
+   Le bandeau s'ouvre à côté de la question sur grand écran, par-dessus sur petit écran.
+   ========================================================================== */
+.seance-body { flex: 1; min-height: 0; display: flex; position: relative; }
+.seance-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.seance-tools { display: flex; gap: 8px; flex: none; }
+.icon-btn[aria-pressed="true"] { color: var(--acc-ink); background: var(--acc-soft); }
+/* boutons d'outils de la barre de séance : teintés aux couleurs du module, avec leur nom ; pleins quand l'outil est ouvert */
+.tool-toggle {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 14px 0 11px;
+  border: 1px solid var(--acc-line); border-radius: 10px; background: var(--acc-soft); color: var(--acc-ink);
+  font-weight: 700; font-size: .92rem; white-space: nowrap; cursor: pointer;
+}
+.tool-toggle:hover { background: var(--acc-soft-2); }
+.tool-toggle[aria-pressed="true"] { background: var(--acc-ink); border-color: var(--acc-ink); color: var(--on-acc); }
+.tool-toggle[aria-pressed="true"]:hover { background: color-mix(in oklab, var(--acc-ink) 86%, var(--ink)); }
+.tool-toggle:focus-visible { outline: 2px solid var(--acc-ink); outline-offset: 2px; }
+@media (max-width: 860px) {
+  .tool-toggle { width: 42px; padding: 0; }
+  .tool-toggle-label { display: none; }
+}
+@media (max-width: 480px) {
+  .seance-bar { gap: 8px; }
+  .seance-tools { gap: 6px; }
+}
+
+.outils {
+  flex: none; width: 388px; display: flex; flex-direction: column; gap: 12px; padding: 12px;
+  background: var(--surface-2); border-left: 1px solid var(--line);
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+}
+.outils[hidden] { display: none; }
+.outils.wide { width: min(800px, 62vw); }
+.outils.wide.both { display: grid; grid-template-columns: 364px minmax(0, 1fr); align-items: stretch; }
+.outil { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-3); display: flex; flex-direction: column; min-width: 0; }
+/* le bloc-notes remplit la hauteur libre, sans jamais devenir plus petit que son contenu (barre, page, pied) */
+.outil-notes { flex: 1 0 auto; }
+.outils.both:not(.wide) .pad { min-height: 220px; }
+.outils.both:not(.wide) .notes-text { min-height: 170px; }
+.outil-head { display: flex; align-items: center; gap: 4px; padding: 5px 6px 5px 12px; border-bottom: 1px solid var(--line-2); }
+.outil-head h3 { flex: 1; display: flex; align-items: center; gap: 8px; font-size: .96rem; }
+.outil-head .icon-btn { width: 32px; height: 32px; }
+
+/* ---------- calculatrice ---------- */
+.calc { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.calc-screen { display: flex; flex-direction: column; gap: 2px; padding: 7px 8px 5px 11px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-2); }
+.calc-screen:focus-within { outline: 2px solid var(--acc-ink); outline-offset: 0; border-color: transparent; }
+.calc-hist { max-height: 62px; overflow-y: auto; display: flex; flex-direction: column; font-size: .83rem; color: var(--ink-2); }
+.calc-hist[hidden] { display: none; }
+.calc-h { display: flex; justify-content: space-between; gap: 10px; flex: none; padding: 1px 3px; border: 0; border-radius: 4px; background: none; color: inherit; text-align: left; font-variant-numeric: tabular-nums; }
+.calc-h:hover, .calc-h:focus-visible { background: var(--surface-3); color: var(--ink); }
+.calc-h-expr { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calc-h-res { white-space: nowrap; font-weight: 600; }
+.calc-input { width: 100%; min-width: 0; padding: 4px 0 2px; border: 0; outline: none; background: none; font-family: var(--font-mono); font-size: 1.02rem; }
+.calc-input::placeholder { color: var(--ink-3); }
+.calc-out { display: flex; align-items: center; gap: 2px; min-height: 40px; }
+.calc-out .icon-btn { width: 34px; height: 34px; }
+.calc-result { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; text-align: right; font-size: 1.45rem; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; scrollbar-width: none; }
+.calc-result.is-preview { color: var(--ink-3); font-weight: 600; }
+.calc-result.is-error { white-space: normal; text-align: left; font-size: .92rem; font-weight: 600; color: var(--bad); }
+.calc-modes { display: flex; align-items: center; gap: 6px; }
+.calc-modes .seg { align-self: center; }
+.calc-modes .seg button { min-height: 28px; padding: 3px 9px; font-size: .78rem; letter-spacing: .03em; }
+.calc-modes .icon-btn { width: 32px; height: 32px; }
+.calc-chip { min-height: 28px; font-variant-numeric: tabular-nums; }
+.calc-keys { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.calc-key {
+  display: inline-grid; place-items: center; min-height: 38px; padding: 0 2px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink);
+  font-weight: 600; font-size: 1rem; font-variant-numeric: tabular-nums; touch-action: manipulation; user-select: none;
+}
+.calc-key:hover { background: var(--surface-2); border-color: var(--ink-3); }
+.calc-key:active { background: var(--surface-3); transform: translateY(1px); }
+.calc-key.k-fn { background: var(--surface-2); color: var(--ink-2); font-size: .86rem; min-height: 34px; }
+.calc-key.k-fn:hover { background: var(--surface-3); color: var(--ink); }
+.calc-key.k-mod[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.calc-key.k-op { background: var(--acc-soft); border-color: transparent; color: var(--acc-ink); font-size: 1.15rem; }
+.calc-key.k-op:hover { background: var(--acc-soft-2); }
+.calc-key.k-edit { color: var(--bad); }
+.calc-key.k-eq { grid-column: span 2; background: var(--acc-ink); border-color: var(--acc-ink); color: var(--on-acc); font-size: 1.25rem; }
+.calc-key.k-eq:hover { background: color-mix(in oklab, var(--acc-ink) 88%, var(--ink)); }
+
+/* ---------- bloc-notes ---------- */
+.notes { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.notes-bar { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; padding: 8px 10px; border-bottom: 1px solid var(--line-2); }
+.notes-bar .seg { align-self: center; }
+.notes-bar .seg button { min-height: 30px; padding: 4px 11px; font-size: .85rem; }
+.notes-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* la page de notes reprend la réglure du cahier */
+.notes-text, .pad {
+  --rule: color-mix(in oklab, var(--seyes) 60%, transparent);
+  background-image: linear-gradient(to bottom, transparent 27px, var(--rule) 27px);
+  background-size: 100% 28px;
+}
+.notes-text {
+  flex: 1; min-height: 200px; width: 100%; padding: 0 14px; border: 0; outline: none; resize: none;
+  background-color: transparent; background-attachment: local; color: var(--ink);
+  font-size: 1rem; line-height: 28px;
+}
+.notes-text::placeholder { color: var(--ink-3); }
+.notes-text:focus-visible { box-shadow: inset 0 0 0 2px var(--acc-ink); }
+.notes-text.flash { animation: note-flash .9s ease; }
+@keyframes note-flash { from { background-color: var(--acc-soft-2); } to { background-color: transparent; } }
+.pad { flex: 1; min-height: 240px; position: relative; overflow: hidden; }
+.pad-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.pad-canvas.erasing { cursor: cell; }
+/* flex-basis à la taille du contenu : quand la place manque, les outils de dessin passent sous le choix Clavier / Manuscrit */
+.pad-tools { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; }
+.pad-tools .icon-btn { width: 32px; height: 32px; }
+.pad-inks { display: flex; gap: 6px; padding: 0 6px 0 2px; }
+.pad-ink { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid var(--surface); background: var(--c); box-shadow: 0 0 0 1px var(--line); }
+.pad-ink[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); }
+.pad-pages { margin-left: auto; display: flex; align-items: center; gap: 0; font-size: .82rem; color: var(--ink-2); white-space: nowrap; }
+.notes-foot { padding: 6px 12px; border-top: 1px solid var(--line-2); font-size: .78rem; color: var(--ink-2); }
+
+/* calculatrice et bloc-notes l'un sous l'autre : touches et historique plus serrés pour laisser de la place aux notes */
+.outils.both:not(.wide) .calc { gap: 6px; padding: 8px 10px; }
+.outils.both:not(.wide) .calc-hist { max-height: 40px; }
+.outils.both:not(.wide) .calc-keys { gap: 4px; }
+.outils.both:not(.wide) .calc-key { min-height: 33px; }
+.outils.both:not(.wide) .calc-key.k-fn { min-height: 29px; }
+
+/* ---------- petit écran : le bandeau passe par-dessus la question ---------- */
+@media (max-width: 999px) {
+  .outils, .outils.wide { position: absolute; inset: 0 0 0 auto; z-index: 3; width: min(404px, 100%); box-shadow: var(--shadow); }
+  .outils.wide.both { display: flex; }
+  .outil-wide { display: none; }
+}
+@media (max-width: 480px) {
+  .outils, .outils.wide { width: 100%; border-left: 0; padding: 10px; }
+  .calc-key { min-height: 42px; }
+  .calc-key.k-fn { min-height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notes-text.flash { animation: none; }
+}
