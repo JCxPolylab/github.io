@@ -562,7 +562,14 @@ table.data tr:last-child td { border-bottom: 0; }
 
 /* ---------- cours : sommaire et feuille ---------- */
 .course { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 26px; align-items: start; }
-.toc { position: sticky; top: 14px; }
+/* Grand écran : le sommaire reste en vue à côté du cours. Plus haut que la fenêtre, il défile dans sa colonne
+   (sa propre barre de défilement) ; la marge intérieure laisse la place au contour de focus des parties. */
+.toc {
+  position: sticky; top: 14px;
+  max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px);
+  overflow-y: auto; scrollbar-width: thin;
+  margin: 0 -6px; padding: 0 6px 6px;
+}
 .toc-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; list-style: none; cursor: default; }
 .toc-head::-webkit-details-marker { display: none; }
 .toc-caret { display: none; color: var(--ink-2); }
@@ -588,7 +595,7 @@ table.data tr:last-child td { border-bottom: 0; }
 .sheet-doc .prose { max-width: none; }
 @media (max-width: 879px) {
   .course { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .toc { position: static; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-3); padding: 10px 12px; }
+  .toc { position: static; max-height: none; overflow: visible; margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-3); padding: 10px 12px; }
   .toc-head { cursor: pointer; min-height: 32px; }
   .toc-head .form-label { flex: 1; }
   .toc-caret { display: grid; }
@@ -597,6 +604,7 @@ table.data tr:last-child td { border-bottom: 0; }
   .sheet::before { left: 14px; }
   .sheet-title { font-size: 1.4rem; }
 }
+@media print { .toc { position: static; max-height: none; overflow: visible; } }
 
 /* ---------- mémoriser, exercices ---------- */
 .memo-hero { display: flex; flex-direction: column; gap: 16px; }
@@ -7300,10 +7308,42 @@ ul.issues li { overflow-wrap: anywhere; }
       mem.section = sec.id;
       prog.pos = Object.assign({}, prog.pos, { tab: 'cours', section: sec.id });
       St.saveProg(mod.id);
-      paint();
+      paint(scroll ? 'box' : 'view');
       if (scroll) { const m = document.getElementById('main'); if (m) m.scrollTop = Math.max(0, wrap.offsetTop - 12); }
     }
-    function paint() {
+    /* Grand écran : un long sommaire défile dans sa colonne. Il garde sa position d'un affichage à l'autre et,
+       quand la partie ouverte change, la fait apparaître sans bouger s'il la montre déjà. Mode 'box' : la page
+       remonte au début du cours, le sommaire y sera entièrement visible. Mode 'view' (premier affichage) : on vise
+       d'abord sa partie visible à l'écran, sinon tout le sommaire, visible dès qu'on fait défiler la page. */
+    function fitToc(toc, mode) {
+      if (mem.tocTop) toc.scrollTop = mem.tocTop;
+      const it = mem.tocFor !== cur.id && toc.querySelector('.toc-item.current');
+      mem.tocFor = cur.id;
+      if (!it || toc.scrollHeight <= toc.clientHeight + 1) return;
+      const box = toc.getBoundingClientRect(), r = it.getBoundingClientRect(), st = toc.scrollTop;
+      const max = toc.scrollHeight - toc.clientHeight, pad = 12;
+      const y0 = r.top - box.top + st, y1 = r.bottom - box.top + st; // place de la partie dans le sommaire
+      const listTop = toc.querySelector('.toc-list').getBoundingClientRect().top - box.top + st;
+      // défilement qui montre la partie entre les ordonnées a et b de l'écran (null si c'est impossible) ;
+      // près du début, on garde l'en-tête du sommaire entier plutôt que de le rogner
+      const target = (a, b) => {
+        const lo = box.top + y1 - b, hi = box.top + y0 - a;
+        if (lo > hi) return null;
+        if (st >= lo && st <= hi) return st;
+        let s = U.clamp(st < lo ? Math.min(lo + pad, hi) : Math.max(hi - pad, lo), 0, max);
+        if (s < lo - 1 || s > hi + 1) return null;
+        if (s < listTop && lo <= 0) s = 0;
+        return s;
+      };
+      let s = null;
+      const main = mode === 'view' && document.getElementById('main');
+      if (main) { const v = main.getBoundingClientRect(); s = target(Math.max(box.top, v.top), Math.min(box.bottom, v.bottom)); }
+      if (s === null) s = target(box.top, box.bottom);
+      if (s === null || s === st) return;
+      toc.scrollTop = s;
+      mem.tocTop = toc.scrollTop;
+    }
+    function paint(mode) {
       const i = mod.course.indexOf(cur), prev = mod.course[i - 1], next = mod.course[i + 1];
       const read = !!prog.course[cur.id];
       const nRead = mod.course.filter((s) => prog.course[s.id]).length;
@@ -7315,6 +7355,7 @@ ul.issues li { overflow-wrap: anywhere; }
         h('ol.toc-list', mod.course.map((s, k) => h('li', h('button.toc-item' + (s === cur ? '.current' : ''), { type: 'button', 'aria-current': s === cur ? 'true' : null, onclick: () => { mem.tocOpen = false; open(s, true); } },
           h('span.toc-num.num', String(k + 1)), h('span.toc-title', s.title), prog.course[s.id] ? h('span.toc-ok', { title: 'Lu' }, UI.icon('check', 16)) : null)))));
       toc.addEventListener('toggle', () => { mem.tocOpen = toc.open; });
+      toc.addEventListener('scroll', () => { mem.tocTop = toc.scrollTop; }, { passive: true });
       const related = mod.exercises.filter((q) => q.section === cur.id);
       const sheet = h('article.sheet',
         h('header.sheet-head', h('p.sheet-kicker.num', 'Partie ' + (i + 1) + ' sur ' + mod.course.length), h('h2.sheet-title', cur.title)),
@@ -7325,8 +7366,11 @@ ul.issues li { overflow-wrap: anywhere; }
             related.length ? UI.btn(U.plural(related.length, 'exercice') + ' sur cette partie', { icon: 'pencil', onclick: () => A.session.practice(mod, related) }) : null,
             read
               ? (next ? UI.btn('Partie suivante', { kind: 'primary', onclick: () => open(next, true) }) : UI.btn('Relu, revenir au sommaire', { onclick: () => open(mod.course[0], true) }))
-              : UI.btn(next ? 'J\'ai lu, passer à la suite' : 'J\'ai lu cette partie', { kind: 'primary', icon: 'check', onclick: () => { prog.course[cur.id] = Date.now(); St.saveProg(mod.id); if (next) open(next, true); else { paint(); done(); } } }))));
+              : UI.btn(next ? 'J\'ai lu, passer à la suite' : 'J\'ai lu cette partie', { kind: 'primary', icon: 'check', onclick: () => { prog.course[cur.id] = Date.now(); St.saveProg(mod.id); if (next) open(next, true); else { paint('view'); done(); } } }))));
       wrap.replaceChildren(toc, sheet);
+      // au premier affichage, le cours n'est pas encore dans la page : on ajuste le sommaire juste après son insertion
+      const fit = () => { if (toc.isConnected) fitToc(toc, mode || 'view'); };
+      if (wrap.isConnected) fit(); else Promise.resolve().then(fit);
     }
     function done() {
       const acts = [];
