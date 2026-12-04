@@ -112,7 +112,7 @@ L'administrateur trouve, dans **Réglages → Compte → Administration** :
 
 **Mot de passe oublié** : sans adresse e-mail, il n'y a pas de lien de récupération. Un administrateur réinitialise le mot de passe : Ardoise crée un mot de passe provisoire à transmettre à la personne, qui le remplace ensuite dans **Réglages → Compte → Changer le mot de passe**.
 
-**Modules** : chacun peut créer, importer et publier des modules. Seul l'auteur (ou un administrateur) peut modifier ou supprimer le sien ; les autres peuvent le **dupliquer** pour en faire leur propre version.
+**Modules** : chacun peut créer, importer et publier des modules. Seul l'auteur (ou un administrateur) peut modifier ou supprimer le sien. Les autres peuvent le **dupliquer** pour en faire leur propre version.
 
 ## 9. Mettre à jour Ardoise
 
