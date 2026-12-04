@@ -158,14 +158,15 @@
   function canReverse(card) {
     return card.reversible !== false && A.md.plain(card.back).length <= 140 && !card.image;
   }
-  /** Choisit la forme concrète d'un test : 'mcq' | 'mcq-rev' | 'type' | 'flip'. */
-  function resolve(want, card, mod, rnd) {
+  /** Choisit la forme concrète d'un test : 'mcq' | 'mcq-rev' | 'type' (réponse à écrire) | 'flip' (carte à retourner,
+      l'élève dit lui-même s'il savait). typing à false : jamais de saisie, les cartes à écrire se retournent. */
+  function resolve(want, card, mod, rnd, typing) {
     if (want === 'mcq' || want === 'mcq-rev') {
       const rev = want === 'mcq-rev' && canReverse(card);
       const ch = R.choices(card, mod, rev, rnd);
       if (ch) return { kind: rev ? 'mcq-rev' : 'mcq', choices: ch };
     }
-    return { kind: R.typable(card) ? 'type' : 'flip' };
+    return { kind: typing !== false && R.typable(card) ? 'type' : 'flip' };
   }
 
   const LEARN_STEPS = ['present', 'mcq', 'mcq-rev', 'recall', 'recall'];
@@ -175,12 +176,14 @@
    * mode : 'learn' (nouvelles cartes), 'review' (cartes dues), 'cram' (toutes les cartes apprises), 'hard' (cartes difficiles)
    * o.only : Set d'identifiants, pour limiter la séance à une sélection (thèmes, états) ;
    * o.marked : en révision libre, reprendre aussi les cartes « déjà connues ». Les cartes ignorées ne sont jamais prises.
+   * o.typing : false pour ne jamais demander de réponse à écrire (réglage « Saisie au clavier » de l'élève).
    */
   R.Session = class {
     constructor(mod, prog, o = {}) {
       this.mod = mod;
       this.prog = prog;
       this.mode = o.mode || 'review';
+      this.typing = o.typing !== false;
       this.rnd = o.rnd || Math.random;
       this.clock = o.clock || (() => Date.now());
       this.tick = 0;
@@ -224,12 +227,12 @@
       if (this.mode === 'learn') {
         const want = LEARN_STEPS[it.stage];
         if (want === 'present') step = { kind: 'present' };
-        else step = resolve(want === 'recall' ? 'recall' : want, it.card, this.mod, this.rnd);
+        else step = resolve(want, it.card, this.mod, this.rnd, this.typing);
       } else {
         const lvl = ((this.prog.cards || {})[it.card.id] || {}).lvl || 1;
         const r = this.rnd();
         const want = it.retry ? 'mcq' : lvl <= 2 ? (r < 0.5 ? 'mcq' : 'recall') : r < 0.2 ? 'mcq-rev' : 'recall';
-        step = resolve(want, it.card, this.mod, this.rnd);
+        step = resolve(want, it.card, this.mod, this.rnd, this.typing);
       }
       step.item = it;
       step.card = it.card;
@@ -284,6 +287,15 @@
       if (correct) it.done = true;
       else { it.retry = true; it.at = this.tick + 3; }
       return res;
+    }
+    /** Rétablit ou coupe la saisie au clavier pour la suite de la séance (réglage changé en cours de route).
+        Coupée, la question à écrire en cours devient une carte à retourner si elle attend encore sa réponse
+        (pending) : la méthode renvoie alors true, et l'écran est à réafficher. */
+    setTyping(on, pending = true) {
+      this.typing = !!on;
+      const step = this.step;
+      if (!this.typing && pending && step && step.kind === 'type') { step.kind = 'flip'; return true; }
+      return false;
     }
     /** Met de côté la carte de l'étape courante (« déjà connue » ou « ignorée ») : elle quitte la séance sans être notée. */
     setAside(mark) {

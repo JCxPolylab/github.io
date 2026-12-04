@@ -399,6 +399,9 @@
         else if (st === 'installed') install.appendChild(h('p.form-hint', 'Ardoise est installée comme application sur cet ordinateur.'));
       }).catch(() => {});
     }
+    // même réglage que la case « Saisie au clavier » de l'onglet Mémoriser et que le menu d'une séance
+    const typingSeg = UI.seg([['on', 'Oui'], ['off', 'Non']], s.typing !== false ? 'on' : 'off', (v) => set('typing', v === 'on'), 'Saisie au clavier');
+    typingSeg.classList.add('seg-keep');
     return h('div.page.page-narrow',
       h('header.page-head', h('div', h('h1', 'Réglages'))),
       A.online.active && A.social ? A.social.accountCard() : null,
@@ -414,6 +417,9 @@
           numField('Nouvelles cartes par séance', 'newCards', 1, 20, 'Cinq est un bon rythme.'),
           numField('Cartes par révision', 'reviewMax', 5, 100),
           numField('Questions par entraînement', 'practiceSize', 3, 50))),
+      h('section.card.stack',
+        h('h2', 'Mémorisation'),
+        h('div.switch-row', h('div', h('div.form-label', 'Saisie au clavier'), h('div.form-hint', 'Écrire la réponse des cartes qui s\'y prêtent. Sur « Non », vous retournez la carte et dites vous-même si vous saviez.')), typingSeg)),
       h('section.card.stack',
         h('h2', 'Données'),
         UI.notice(storageText, state.mode === 'local' && state.storage === 'memory' ? 'warn' : null, state.mode === 'local' ? 'device' : 'cloud'),

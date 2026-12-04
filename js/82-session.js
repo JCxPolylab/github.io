@@ -155,7 +155,7 @@
       Sans option, la séance porte sur tout le module (accueil, suite d'une séance). */
   Ses.memorize = function (mod, mode, o = {}) {
     const prog = St.prog(mod.id), set = state.settings, mdo = Q.mdOpts(mod);
-    const s = new R.Session(mod, prog, { mode, count: mode === 'learn' ? set.newCards : set.reviewMax, only: o.only, marked: o.marked });
+    const s = new R.Session(mod, prog, { mode, count: mode === 'learn' ? set.newCards : set.reviewMax, only: o.only, marked: o.marked, typing: set.typing !== false });
     if (!s.size) { UI.toast(mode === 'learn' ? 'Toutes les cartes ont déjà été vues.' : 'Aucune carte à réviser pour l\'instant.'); return; }
     const ov = overlay(mod, MEMO_TITLES[mode]);
     let t0 = 0;
@@ -168,10 +168,23 @@
       UI.toast(mark === 'known' ? 'Carte marquée « déjà connue ».' : 'Carte ignorée.', { action: { label: 'Annuler', fn: () => { R.setMark(St.prog(mod.id), card.id, null); St.saveProg(mod.id); UI.toast('Carte remise à apprendre : elle reviendra dans une prochaine séance.'); } } });
       next();
     }
-    const aside = UI.iconBtn('more', 'Mettre cette carte de côté', (e) => UI.menu(e.currentTarget, [
+    /* Saisie au clavier : réglage général (Réglages, onglet Mémoriser), que l'on change ici sans quitter la séance.
+       Coupée, la question à écrire affichée devient une carte à retourner, sauf si elle vient d'être corrigée. */
+    function setTyping(on) {
+      set.typing = on;
+      St.saveSettings();
+      const step = s.step;
+      if (s.setTyping(on, !(step && step.answered))) show();
+      UI.toast(on ? 'Saisie au clavier rétablie pour les prochaines cartes.' : 'Plus de saisie au clavier : vous retournez les cartes.');
+    }
+    const canType = s.items.some((it) => R.typable(it.card)); // sinon le réglage ne changerait rien à cette séance
+    const aside = UI.iconBtn('more', 'Options de la séance', (e) => UI.menu(e.currentTarget, [
       { title: 'Cette carte' },
       { label: 'Je la connais déjà', icon: 'check', onclick: () => setAside('known') },
       { label: 'L\'ignorer', icon: 'x', onclick: () => setAside('ignored') },
+      canType ? 'sep' : null,
+      canType ? { title: 'Saisie au clavier' } : null,
+      canType ? { label: s.typing ? 'Ne plus écrire les réponses' : 'Écrire de nouveau les réponses', icon: 'keyboard', onclick: () => setTyping(!s.typing) } : null,
     ]));
     ov.toolbar.appendChild(aside);
     const face = (text, cls) => h('div.' + cls + '.md', { html: A.md.auto(text, mdo) });
@@ -251,6 +264,7 @@
         const r = giveUp ? { ok: false } : R.checkTyped(c, input.value);
         if (r.empty) { input.focus(); return; }
         done = true;
+        step.answered = true; // la correction est affichée : couper la saisie ne change plus cette question
         input.readOnly = true;
         input.classList.add(r.ok ? 'is-correct' : 'is-wrong');
         ok.disabled = true; skip.disabled = true;

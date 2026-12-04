@@ -232,6 +232,13 @@
     ]);
     const head = h('div'), actions = h('div.row'), info = h('p.muted.small'), chart = h('div'), list = h('div.card-groups'), listTitle = h('h2');
     const launch = (mode, o) => A.session.memorize(mod, mode, o);
+    /* Saisie au clavier : un réglage général (le même que dans Réglages et dans le menu d'une séance), proposé là où
+       les séances se lancent. Il n'apparaît que si des cartes du module se prêtent à la saisie. */
+    const typingNote = h('span.small.muted');
+    const sayTyping = () => { typingNote.textContent = 'Dans tous les modules : ' + (set.typing !== false ? 'certaines réponses sont à écrire.' : 'rien à écrire, vous retournez la carte et dites si vous saviez.'); };
+    const typingRow = all.some((card) => R.typable(card))
+      ? h('div.memo-option', UI.check('Saisie au clavier', set.typing !== false, (on) => { set.typing = on; St.saveSettings(); sayTyping(); }), typingNote) : null;
+    sayTyping();
 
     function cardRow(card) {
       const s = prog.cards[card.id], status = R.status(s);
@@ -324,7 +331,7 @@
       }
     }
     paint();
-    return h('div.stack-lg', h('section.card.memo-hero', head, box.el, info, actions, chart),
+    return h('div.stack-lg', h('section.card.memo-hero', head, box.el, info, typingRow, actions, chart),
       h('section.section', h('div.section-head', listTitle, h('span.small.muted', 'Ouvrez une carte pour la marquer « déjà connue » ou l\'ignorer.')), list));
   }
   function cardDetails(mod, card, mdo) {

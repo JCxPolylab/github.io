@@ -60,6 +60,8 @@ select.field { appearance: none; padding-right: 30px; background-image: linear-g
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
 .seg-compact { flex-wrap: nowrap; }
 .seg-compact button { padding: 6px 9px; }
+/* deux choix courts à côté d'un texte long : le sélecteur garde sa largeur au lieu d'empiler ses boutons */
+.seg-keep { flex: none; flex-wrap: nowrap; }
 
 /* ---------- étiquettes, jauges ---------- */
 .chip {

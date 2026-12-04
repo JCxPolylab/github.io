@@ -10,7 +10,8 @@
   const U = A.util, S = A.schema;
   const St = (A.store = {});
 
-  const DEFAULTS = { theme: 'auto', goal: 20, newCards: 5, reviewMax: 25, practiceSize: 10, name: '', seeded: false, textSize: 'm' };
+  // typing : pendant la mémorisation, faire écrire la réponse des cartes qui s'y prêtent (false : elles se retournent)
+  const DEFAULTS = { theme: 'auto', goal: 20, newCards: 5, reviewMax: 25, practiceSize: 10, typing: true, name: '', seeded: false, textSize: 'm' };
   const state = (A.state = {
     ready: false,
     mode: 'local',          // 'local' | 'cloud' | 'online'

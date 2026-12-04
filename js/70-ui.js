@@ -143,6 +143,16 @@
     return el;
   };
 
+  /** Une case à cocher seule, en pastille comme celles de UI.checks. onchange(cochée) ; l'élément renvoyé a set(cochée). */
+  UI.check = function (label, checked, onchange) {
+    const box = h('input', { type: 'checkbox' });
+    const el = h('label.check-chip', box, h('span.check-chip-text', label));
+    el.set = (on) => { box.checked = !!on; el.classList.toggle('is-on', box.checked); };
+    box.addEventListener('change', () => { el.set(box.checked); onchange(box.checked); });
+    el.set(checked);
+    return el;
+  };
+
   /* ---------- fenêtres ---------- */
   const root = () => document.getElementById('layers');
   let openModals = 0;

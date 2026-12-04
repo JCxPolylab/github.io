@@ -138,6 +138,9 @@
 .ignored-box > p { margin: 2px 2px 8px; }
 .card-mark { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .flash-aside { display: flex; flex-wrap: wrap; gap: 8px; }
+/* réglage « Saisie au clavier », au-dessus des boutons de séance : la case, puis ce qu'elle change */
+.memo-option { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; min-width: 0; }
+.memo-option > .check-chip { flex: none; }
 .exo-state { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--line); color: var(--ink-3); }
 .exo-ok { background: var(--good-soft); border-color: var(--good-line); color: var(--good); }
 .exo-retry { background: var(--bad-soft); border-color: var(--bad-line); color: var(--bad); }
